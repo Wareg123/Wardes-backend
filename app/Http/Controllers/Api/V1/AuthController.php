@@ -42,9 +42,7 @@ public function login(Request $request)
     $storedPassword = (string) $user->password;
     $inputPassword = $data['password'];
 
-    $isBcrypt = str_starts_with($storedPassword, '$2y$')
-        || str_starts_with($storedPassword, '$2a$')
-        || str_starts_with($storedPassword, '$2b$');
+    $isBcrypt = password_get_info($storedPassword)['algoName'] === 'bcrypt';
 
     if ($isBcrypt) {
         if (!Hash::check($inputPassword, $storedPassword)) {
