@@ -23,16 +23,55 @@ class AuthController extends Controller
         return response()->json(['message'=>'Registrasi berhasil.','user'=>$user,'token'=>$user->createToken('wardes-client')->plainTextToken], 201);
     }
 
-    public function login(Request $request)
-    {
-        $data = $request->validate(['phone'=>'required|string','password'=>'required|string']);
-        $user = User::where('phone',$data['phone'])->first();
-        if (!$user || !Hash::check($data['password'],$user->password)) {
-            return response()->json(['message'=>'Nomor HP atau password salah.'], 422);
-        }
-        $user->tokens()->delete();
-        return response()->json(['user'=>$user,'token'=>$user->createToken('wardes-client')->plainTextToken]);
+    
+public function login(Request $request)
+{
+    $data = $request->validate([
+        'phone' => 'required|string',
+        'password' => 'required|string',
+    ]);
+
+    $user = User::where('phone', $data['phone'])->first();
+
+    if (!$user) {
+        return response()->json([
+            'message' => 'Nomor HP atau password salah.'
+        ], 401);
     }
+
+    $storedPassword = (string) $user->password;
+    $inputPassword = $data['password'];
+
+    $isBcrypt = str_starts_with($storedPassword, '$2y$')
+        || str_starts_with($storedPassword, '$2a$')
+        || str_starts_with($storedPassword, '$2b$');
+
+    if ($isBcrypt) {
+        if (!Hash::check($inputPassword, $storedPassword)) {
+            return response()->json([
+                'message' => 'Nomor HP atau password salah.'
+            ], 401);
+        }
+    } else {
+        // Migrasi password lama ke Bcrypt
+        if (!hash_equals($storedPassword, $inputPassword)) {
+            return response()->json([
+                'message' => 'Nomor HP atau password salah.'
+            ], 401);
+        }
+
+        $user->password = Hash::make($inputPassword);
+        $user->save();
+    }
+
+    $user->tokens()->delete();
+
+    return response()->json([
+        'user' => $user,
+        'token' => $user->createToken('wardes-client')->plainTextToken
+    ]);
+}
+
 
     public function logout(Request $request)
     {
