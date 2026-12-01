@@ -18,6 +18,20 @@ class ProductController extends Controller
         return response()->json($q->latest()->paginate(24));
     }
 
+public function show($productId)
+{
+    $product = Product::query()
+        ->with(['store', 'category'])
+        ->where('is_active', true)
+        ->whereHas('store', function ($s) {
+            $s->where('is_verified', true)
+              ->where('is_open', true);
+        })
+        ->findOrFail($productId);
+
+    return response()->json($product);
+}
+
     public function byStore($storeId)
     {
         return response()->json(Product::with('category')->where('store_id',$storeId)->where('is_active',true)->paginate(24));
