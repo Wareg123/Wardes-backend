@@ -19,8 +19,9 @@ Route::prefix('v1')->group(function () {
     Route::get('/stores/nearby', [StoreController::class, 'nearby']);
     Route::get('/stores/{store}', [StoreController::class, 'show']);
     Route::get('/stores/{store}/products', [ProductController::class, 'byStore']);
-    Route::get('/products', [ProductController::class, 'index']);
-
+    Route::get('/products', [ProductController::class, 'index']); 
+    Route::get('/products/{product}', [ProductController::class, 'show'])
+    ->whereNumber('product');
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::get('/auth/me', [AuthController::class, 'me']);
